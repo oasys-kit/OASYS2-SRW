@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "OASYS2-SRW"
-version = "1.0.25"
+version = "1.0.26"
 description = "SRW in OASYS2"
 readme = "README.md"
 
@@ -31,10 +31,10 @@ classifiers = [
     "Intended Audience :: Science/Research",
 ]
 dependencies = [
-    "oasys2>=0.0.54",
-    "syned-gui-2>=1.0.4",
+    "oasys2>=0.0.63",
+    "syned-gui-2>=1.0.5",
     "scikit-image",
-    "wofrysrw>=1.1.43",
+    "wofrysrw>=1.1.44",
 ]
 
 [project.urls]
