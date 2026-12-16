@@ -219,12 +219,50 @@ class OWReflectivityGenerator(SRWWidget):
                         for j in range(0, len(energy)):
                             data_txt += "\n" + str(reflectivity_p[j, i]) + "\n0.0"
 
-                except Exception as exception:
-                    QMessageBox.critical(self, "Error", str(exception), QMessageBox.Ok)
+                except:
+                    try:
+                        data = self.reflectivity_data.get_content("xoppy_data")
 
-                    if self.IS_DEVELOP: raise exception
+                        abscissas      = data[:, 0]
+                        reflectivity_s = data[:, 1]
+                        reflectivity_p = data[:, 2]
 
-                    return
+                        if self.reflectivity_data.get_content("ENERGY_N") > 1:
+                            congruence.checkStrictlyPositiveNumber(self.angle_single_value, "Angle Single Value")
+
+                            output_data.reflectivity_data.energies_number = len(reflectivity_s)
+                            output_data.reflectivity_data.angles_number = 1
+                            output_data.reflectivity_data.energy_start = abscissas[0]
+                            output_data.reflectivity_data.energy_end = abscissas[-1]
+                            output_data.reflectivity_data.angle_start = self.angle_single_value
+                            output_data.reflectivity_data.angle_end = self.angle_single_value
+                        elif self.reflectivity_data.get_content("THETA_N") > 1:
+                            abscissas = numpy.deg2rad(abscissas)
+                            congruence.checkStrictlyPositiveNumber(self.energy_single_value, "Energy Single Value")
+
+                            output_data.reflectivity_data.energies_number = 1
+                            output_data.reflectivity_data.angles_number = len(reflectivity_s)
+                            output_data.reflectivity_data.energy_start = self.energy_single_value
+                            output_data.reflectivity_data.energy_end   = self.energy_single_value
+                            output_data.reflectivity_data.angle_start = abscissas[0]
+                            output_data.reflectivity_data.angle_end   = abscissas[-1]
+
+                            output_data.reflectivity_data.components_number = 2
+                            output_data.reflectivity_data.energy_scale_type = ScaleType.LINEAR
+                            output_data.reflectivity_data.angle_scale_type = ScaleType.LINEAR
+
+                            for i in range(0, len(reflectivity_s)):
+                                if i!=0: data_txt += "\n"
+                                data_txt += str(reflectivity_s[i]) + "\n0.0"
+
+                            for i in range(0, len(reflectivity_p)):
+                                data_txt += "\n" + str(reflectivity_p[i]) + "\n0.0"
+                    except Exception as exception:
+                        QMessageBox.critical(self, "Error", str(exception), QMessageBox.Ok)
+
+                        if self.IS_DEVELOP: raise exception
+
+                        return
 
             if not data_txt == "":
                 file = open(file_name, "w")
@@ -376,17 +414,31 @@ class OWReflectivityGenerator(SRWWidget):
 
             try:
                 if self.reflectivity_data.get_widget_name() == "XF1F2":
-                    self.reflectivity_data.get_content("xoppy_data")
-                    labels = self.reflectivity_data.get_content("labels")
-
-                    if "Energy" in labels[0]:
-                        self.angle_box.setVisible(True)
-                        self.energy_box.setVisible(False)
-                    elif "Theta" in labels[0]:
+                    if self.reflectivity_data.has_content_key("data2D"):
                         self.angle_box.setVisible(False)
-                        self.energy_box.setVisible(True)
+                        self.energy_box.setVisible(False)
+                    else:
+                        labels = self.reflectivity_data.get_content("labels")
+
+                        if "Energy" in labels[0]:
+                            self.angle_box.setVisible(True)
+                            self.energy_box.setVisible(False)
+                        elif "Theta" in labels[0]:
+                            self.angle_box.setVisible(False)
+                            self.energy_box.setVisible(True)
                 elif self.reflectivity_data.get_widget_name() == "MULTILAYER":
-                    self.reflectivity_data.get_content("data2D_rs")
+                    if self.reflectivity_data.has_content_key("data2D_rs"):
+                        self.angle_box.setVisible(False)
+                        self.energy_box.setVisible(False)
+                    else:
+                        if self.reflectivity_data.get_content("ENERGY_N") > 1:
+                            self.angle_box.setVisible(True)
+                            self.energy_box.setVisible(False)
+                        elif self.reflectivity_data.get_content("THETA_N") > 1:
+                            self.angle_box.setVisible(False)
+                            self.energy_box.setVisible(True)
+                else:
+                    QMessageBox.critical(self, "Error", "Xoppy widget not supported", QMessageBox.Ok)
                     self.angle_box.setVisible(False)
                     self.energy_box.setVisible(False)
             except:
@@ -405,18 +457,31 @@ class OWReflectivityGenerator(SRWWidget):
             try:
                 if self.reflectivity_s_data.get_widget_name() == "XF1F2":
                     self.reflectivity_s_data.get_content("xoppy_data")
-                    labels = self.reflectivity_s_data.get_content("labels")
 
-                    if "Energy" in labels[0]:
-                        self.angle_box.setVisible(True)
-                        self.energy_box.setVisible(False)
-                    elif "Theta" in labels[0]:
+                    if exchangeData.has_content_key("data2D"):
                         self.angle_box.setVisible(False)
-                        self.energy_box.setVisible(True)
+                        self.energy_box.setVisible(False)
+                    else:
+                        labels = self.reflectivity_s_data.get_content("labels")
+
+                        if "Energy" in labels[0]:
+                            self.angle_box.setVisible(True)
+                            self.energy_box.setVisible(False)
+                        elif "Theta" in labels[0]:
+                            self.angle_box.setVisible(False)
+                            self.energy_box.setVisible(True)
+                elif self.reflectivity_s_data.get_widget_name() == "MULTILAYER":
+                    QMessageBox.critical(self, "Error", "Connect Multilayer with the Total Polarization channel", QMessageBox.Ok)
+                    self.angle_box.setVisible(False)
+                    self.energy_box.setVisible(False)
+                else:
+                    QMessageBox.critical(self, "Error", "Xoppy widget not supported", QMessageBox.Ok)
+                    self.angle_box.setVisible(False)
+                    self.energy_box.setVisible(False)
             except: #2D
                 if not self.reflectivity_p_data is None and self.reflectivity_p_data.get_program_name() == "XOPPY":
                     try:
-                        if self.reflectivity_p_data.get_widget_name() == "XF1F2":
+                        if self.reflectivity_p_data.get_widget_name() in ["XF1F2", "MULTILAYER"]:
                             self.reflectivity_p_data.get_content("xoppy_data")
                     except:
                         self.angle_box.setVisible(False)
@@ -436,18 +501,31 @@ class OWReflectivityGenerator(SRWWidget):
             try:
                 if self.reflectivity_p_data.get_widget_name() == "XF1F2":
                     self.reflectivity_p_data.get_content("xoppy_data")
-                    labels = self.reflectivity_p_data.get_content("labels")
 
-                    if "Energy" in labels[0]:
-                        self.angle_box.setVisible(True)
-                        self.energy_box.setVisible(False)
-                    elif "Theta" in labels[0]:
+                    if exchangeData.has_content_key("data2D"):
                         self.angle_box.setVisible(False)
-                        self.energy_box.setVisible(True)
+                        self.energy_box.setVisible(False)
+                    else:
+                        labels = self.reflectivity_p_data.get_content("labels")
+
+                        if "Energy" in labels[0]:
+                            self.angle_box.setVisible(True)
+                            self.energy_box.setVisible(False)
+                        elif "Theta" in labels[0]:
+                            self.angle_box.setVisible(False)
+                            self.energy_box.setVisible(True)
+                elif self.reflectivity_p_data.get_widget_name() == "MULTILAYER":
+                    QMessageBox.critical(self, "Error", "Connect Multilayer with the Total Polarization channel", QMessageBox.Ok)
+                    self.angle_box.setVisible(False)
+                    self.energy_box.setVisible(False)
+                else:
+                    QMessageBox.critical(self, "Error", "Xoppy widget not supported", QMessageBox.Ok)
+                    self.angle_box.setVisible(False)
+                    self.energy_box.setVisible(False)
             except: #2D
                 if not self.reflectivity_s_data is None and self.reflectivity_s_data.get_program_name() == "XOPPY":
                     try:
-                        if self.reflectivity_s_data.get_widget_name() == "XF1F2":
+                        if self.reflectivity_s_data.get_widget_name() in ["XF1F2", "MULTILAYER"]:
                             self.reflectivity_s_data.get_content("xoppy_data")
                     except:
                         self.angle_box.setVisible(False)
@@ -535,9 +613,40 @@ class OWReflectivityGenerator(SRWWidget):
                                      title="Reflectivity (\u03c0)")
                     self.main_tabs.setCurrentIndex(2)
                 except Exception as exception:
-                    QMessageBox.critical(self, "Error", str(exception), QMessageBox.Ok)
+                    try:
+                        data = self.reflectivity_data.get_content("xoppy_data")
 
-                    if self.IS_DEVELOP: raise exception
+                        abscissas      = data[:, 0]
+                        reflectivity_s = data[:, 1]
+                        reflectivity_p = data[:, 2]
+
+                        if self.reflectivity_data.get_content("THETA_N") > 1:
+                            label                    = 'Theta [mrad]'
+                            abscissas                = numpy.deg2rad(abscissas)*1e3
+                            self.energy_single_value = self.reflectivity_data.get_content("ENERGY")
+                        elif self.reflectivity_data.get_content("ENERGY_N") > 1:
+                            label                   = 'Energy [eV]'
+                            self.angle_single_value = round(numpy.deg2rad(self.reflectivity_data.get_content("THETA")), 8)
+
+                        self.plot_histo(abscissas,
+                            reflectivity_s,
+                            tabs_canvas_index=1,
+                            plot_canvas_index=1,
+                            title="Reflectivity (\u03c3)",
+                            xtitle=label,
+                            ytitle="Reflectivity")
+
+                        self.plot_histo(abscissas,
+                            reflectivity_p,
+                            tabs_canvas_index=2,
+                            plot_canvas_index=2,
+                            title="Reflectivity (\u03c0)",
+                            xtitle=label,
+                            ytitle="Reflectivity")
+                    except Exception as exception:
+                        QMessageBox.critical(self, "Error", str(exception), QMessageBox.Ok)
+
+                        if self.IS_DEVELOP: raise exception
 
     def plot_histo(self, x, y, tabs_canvas_index, plot_canvas_index, title="", xtitle="", ytitle="",
                    log_x=False, log_y=False, color='blue', replace=True, control=False):
